@@ -16,12 +16,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP package if uploaded to repo root
+      - name: Extract latest ZIP package if uploaded to repo root
         run: |
           ZIP_FILE=$(ls -1v *.zip 2>/dev/null | tail -n 1 || true)
           if [ -n "$ZIP_FILE" ]; then
             echo "Extracting $ZIP_FILE..."
             unzip -qo "$ZIP_FILE" -d .
+          fi
+
+      - name: Bundle CA Certificates for PHP HTTPS cURL
+        run: |
+          mkdir -p app/src/main/assets
+          if [ -f /etc/ssl/certs/ca-certificates.crt ]; then
+            cp /etc/ssl/certs/ca-certificates.crt app/src/main/assets/cacert.pem
           fi
 
       - name: Download Static PHP 8.4 CLI Binaries (arm64-v8a + x86_64)
@@ -66,11 +73,11 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk PHP-TV-Direct-v1.0.1.apk
-          ls -lh PHP-TV-Direct-v1.0.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk PHP-TV-Direct-v1.0.2.apk
+          ls -lh PHP-TV-Direct-v1.0.2.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PHP-TV-Direct-v1.0.1
-          path: PHP-TV-Direct-v1.0.1.apk
+          name: PHP-TV-Direct-v1.0.2
+          path: PHP-TV-Direct-v1.0.2.apk
