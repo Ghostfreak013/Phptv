@@ -1,0 +1,76 @@
+name: Build PHP TV Direct APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP package if uploaded to repo root
+        run: |
+          ZIP_FILE=$(ls -1 *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ] && [ ! -f "settings.gradle.kts" ]; then
+            echo "Extracting $ZIP_FILE..."
+            unzip -qo "$ZIP_FILE" -d .
+          fi
+
+      - name: Download Static PHP 8.4 CLI Binaries (arm64-v8a + x86_64)
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/x86_64 tmp_php
+
+          download_php() {
+            ARCH=$1
+            ABI=$2
+            for VER in 8.4.14 8.4.12 8.4.1; do
+              URL="https://dl.static-php.dev/static-php-cli/common/php-${VER}-cli-linux-${ARCH}.tar.gz"
+              echo "Trying $URL..."
+              if curl -fsSL "$URL" -o "tmp_php/php-${ARCH}.tar.gz"; then
+                tar -xzf "tmp_php/php-${ARCH}.tar.gz" -C tmp_php
+                mv tmp_php/php "app/src/main/jniLibs/${ABI}/libphp.so"
+                chmod +x "app/src/main/jniLibs/${ABI}/libphp.so"
+                file "app/src/main/jniLibs/${ABI}/libphp.so"
+                return 0
+              fi
+            done
+            echo "Warning: Could not download static PHP for ${ARCH}"
+            return 1
+          }
+
+          download_php aarch64 arm64-v8a
+          download_php x86_64 x86_64 || true
+          rm -rf tmp_php
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk PHP-TV-Direct-v1.0.0.apk
+          ls -lh PHP-TV-Direct-v1.0.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PHP-TV-Direct-v1.0.0
+          path: PHP-TV-Direct-v1.0.0.apk
