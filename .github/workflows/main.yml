@@ -18,8 +18,8 @@ jobs:
 
       - name: Extract ZIP package if uploaded to repo root
         run: |
-          ZIP_FILE=$(ls -1 *.zip 2>/dev/null | head -n 1 || true)
-          if [ -n "$ZIP_FILE" ] && [ ! -f "settings.gradle.kts" ]; then
+          ZIP_FILE=$(ls -1v *.zip 2>/dev/null | tail -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
             echo "Extracting $ZIP_FILE..."
             unzip -qo "$ZIP_FILE" -d .
           fi
@@ -66,11 +66,11 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk PHP-TV-Direct-v1.0.0.apk
-          ls -lh PHP-TV-Direct-v1.0.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk PHP-TV-Direct-v1.0.1.apk
+          ls -lh PHP-TV-Direct-v1.0.1.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PHP-TV-Direct-v1.0.0
-          path: PHP-TV-Direct-v1.0.0.apk
+          name: PHP-TV-Direct-v1.0.1
+          path: PHP-TV-Direct-v1.0.1.apk
